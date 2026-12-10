@@ -5,9 +5,10 @@ initially focused on first-year Indian B.Tech IT/CSE students. It collects
 research internships, open-source programmes, hackathons, scholarships and
 similar opportunities from multiple sources into one searchable dashboard.
 
-Current status: **Milestone 1 — project skeleton and configuration.** The
-app currently exposes a `/health` endpoint; collectors, database models and
-the dashboard arrive in later milestones (see
+Current status: **Milestone 2 — database layer.** The app exposes a `/health`
+endpoint and now includes typed SQLAlchemy models, transaction-neutral
+repositories, and an Alembic-managed SQLite schema. Collectors, scheduling,
+and the dashboard arrive in later milestones (see
 `docs/IMPLEMENTATION_PLAN.md`).
 
 ## Requirements
@@ -45,6 +46,28 @@ are safe for local development (SQLite database, `Asia/Kolkata` display
 timezone). Optional integration keys stay empty unless deliberately
 configured.
 
+## Database setup
+
+`DATABASE_URL` controls the synchronous SQLAlchemy engine. The default is:
+
+```text
+sqlite:///./student_opportunity_radar.db
+```
+
+Create or update the schema from the repository root:
+
+```powershell
+alembic upgrade head
+alembic current
+```
+
+The initial migration is revision `0001`. It works from an empty database and
+creates `sources`, `opportunities`, `opportunity_sources`, and `source_runs`.
+For a different local database, set `DATABASE_URL` in `.env` or the shell before
+running Alembic. Application startup does **not** create tables automatically;
+Alembic migrations are the schema authority. Tests use isolated temporary
+databases and never modify the development database.
+
 ## Run the app
 
 ```powershell
@@ -69,15 +92,20 @@ app/                  application package (flat layout)
   main.py             FastAPI entry point and /health
   config.py           typed settings (pydantic-settings)
   logging_config.py   JSON logging with secret redaction
-tests/                pytest test suite
+  db/                 declarative base, UTC helper, engine and sessions
+  models/             Source, Opportunity, provenance and SourceRun models
+  repositories/       transaction-neutral query/upsert/run operations
+migrations/           Alembic environment and versioned schema migrations
+alembic.ini           Alembic configuration (DATABASE_URL comes from settings)
+tests/                pytest suite using isolated temporary SQLite databases
 docs/                 canonical plan, data model and ADR
 requirements.txt      pinned runtime dependencies
-requirements-dev.txt  pinned dev/test dependencies
+requirements-dev.txt  pinned dev/test dependencies; includes runtime pins
 ```
 
 ## Documentation
 
 - `docs/IMPLEMENTATION_PLAN.md` — milestone plan and acceptance criteria
-- `docs/DATA_MODEL.md` — initial data model
+- `docs/DATA_MODEL.md` — implemented Milestone 2 schema and transaction rules
 - `docs/ADR-001-architecture.md` — architecture decision record
 - `README_FIRST.md` — original starter-pack notes
