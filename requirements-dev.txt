@@ -1,0 +1,6 @@
+# Development/test dependencies (pinned after a verified install).
+-r requirements.txt
+pytest==9.2.0
+# TestClient transport recommended by current Starlette/FastAPI docs.
+# (httpx itself will be added as a runtime dependency for collectors in M3.)
+httpx2==2.18.1

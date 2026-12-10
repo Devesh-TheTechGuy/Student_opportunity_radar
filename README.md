@@ -1,0 +1,83 @@
+# Student Opportunity Radar
+
+A persistent, automated opportunity aggregator for undergraduate students,
+initially focused on first-year Indian B.Tech IT/CSE students. It collects
+research internships, open-source programmes, hackathons, scholarships and
+similar opportunities from multiple sources into one searchable dashboard.
+
+Current status: **Milestone 1 — project skeleton and configuration.** The
+app currently exposes a `/health` endpoint; collectors, database models and
+the dashboard arrive in later milestones (see
+`docs/IMPLEMENTATION_PLAN.md`).
+
+## Requirements
+
+- Python 3.12 or newer
+- Windows PowerShell or any POSIX shell
+
+## Setup (fresh environment)
+
+From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+```
+
+`requirements-dev.txt` includes the pinned runtime dependencies from
+`requirements.txt` plus test tools. For a runtime-only install use
+`pip install -r requirements.txt` instead.
+
+On macOS/Linux, activate with `source .venv/bin/activate`.
+
+## Configuration
+
+Copy the example environment file and edit it locally:
+
+```powershell
+copy .env.example .env
+```
+
+`.env` is git-ignored and must never contain committed secrets. Defaults
+are safe for local development (SQLite database, `Asia/Kolkata` display
+timezone). Optional integration keys stay empty unless deliberately
+configured.
+
+## Run the app
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Then open:
+
+- Health check: <http://127.0.0.1:8000/health>
+- Interactive API docs (development only): <http://127.0.0.1:8000/docs>
+
+## Run tests
+
+```powershell
+pytest
+```
+
+## Project layout
+
+```
+app/                  application package (flat layout)
+  main.py             FastAPI entry point and /health
+  config.py           typed settings (pydantic-settings)
+  logging_config.py   JSON logging with secret redaction
+tests/                pytest test suite
+docs/                 canonical plan, data model and ADR
+requirements.txt      pinned runtime dependencies
+requirements-dev.txt  pinned dev/test dependencies
+```
+
+## Documentation
+
+- `docs/IMPLEMENTATION_PLAN.md` — milestone plan and acceptance criteria
+- `docs/DATA_MODEL.md` — initial data model
+- `docs/ADR-001-architecture.md` — architecture decision record
+- `README_FIRST.md` — original starter-pack notes

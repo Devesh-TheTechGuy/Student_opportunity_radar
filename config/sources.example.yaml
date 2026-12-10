@@ -1,0 +1,16 @@
+# Illustrative structure only. Replace examples with sources you have actually checked.
+# Do not enable a source until its feed/API/listing URL and collection rules are verified.
+sources:
+  - id: example-official-programme
+    name: Example Official Programme
+    base_url: https://example.org/programmes
+    source_type: official
+    acquisition_method: rss
+    feed_url: https://example.org/programmes/feed.xml
+    category_scope:
+      - research
+      - internship
+    poll_interval_hours: 24
+    enabled: false
+    terms_url: https://example.org/terms
+    collection_notes: "Placeholder. Verify feed availability and terms before enabling."
