@@ -29,6 +29,27 @@ class OpportunityStatus(ValueEnum):
     UNKNOWN = "unknown"
 
 
+class OpportunityMode(ValueEnum):
+    REMOTE = "remote"
+    ONSITE = "onsite"
+    HYBRID = "hybrid"
+    UNKNOWN = "unknown"
+
+
+class OpportunityCategory(ValueEnum):
+    RESEARCH = "research"
+    INTERNSHIP = "internship"
+    OPEN_SOURCE = "open_source"
+    HACKATHON = "hackathon"
+    SCHOLARSHIP = "scholarship"
+    FELLOWSHIP = "fellowship"
+    GRANT = "grant"
+    SUMMER_SCHOOL = "summer_school"
+    WORKSHOP = "workshop"
+    CHALLENGE = "challenge"
+    OTHER = "other"
+
+
 class StatusConfidence(ValueEnum):
     HIGH = "high"
     MEDIUM = "medium"
@@ -55,4 +76,5 @@ def db_enum(enum_class: type[ValueEnum], length: int = 32) -> SqlEnum:
         length=length,
         values_callable=lambda members: [member.value for member in members],
         validate_strings=True,
+        create_constraint=True,
     )

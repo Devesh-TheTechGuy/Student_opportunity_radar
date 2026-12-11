@@ -53,8 +53,10 @@ class Source(TimestampMixin, Base):
     consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
 
     opportunity_links: Mapped[list[OpportunitySource]] = relationship(
-        back_populates="source", cascade="all, delete-orphan"
+        back_populates="source", cascade="save-update, merge",
+        passive_deletes=True,
     )
     runs: Mapped[list[SourceRun]] = relationship(
-        back_populates="source", cascade="all, delete-orphan"
+        back_populates="source", cascade="save-update, merge",
+        passive_deletes=True,
     )

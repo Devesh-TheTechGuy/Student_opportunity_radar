@@ -1,24 +1,45 @@
-"""Conservative URL canonicalization for opportunity identity."""
+"""Conservative URL identity normalization; this is not SSRF protection."""
 
 import ipaddress
 import re
+import unicodedata
 from urllib.parse import urlsplit, urlunsplit
+
+import idna
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 _LABEL_PATTERN = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
 
-def _normalize_hostname(hostname: str) -> str:
-    """Return a lowercase IP or IDNA ASCII hostname, or raise ValueError."""
+def _normalize_ipv6(hostname: str) -> str:
+    if "%" in hostname:
+        raise ValueError("IPv6 zone identifiers are not allowed")
     try:
-        return ipaddress.ip_address(hostname).compressed
+        address = ipaddress.IPv6Address(hostname)
+    except ValueError as exc:
+        raise ValueError("Bracketed hosts must contain valid IPv6") from exc
+    # Python 3.12 and 3.13 render IPv4-mapped IPv6 differently. Select one
+    # explicit representation so stored identity is stable across runtimes.
+    if address.ipv4_mapped is not None:
+        return f"::ffff:{address.ipv4_mapped}"
+    return address.compressed
+
+
+def _normalize_hostname(hostname: str, *, bracketed: bool) -> str:
+    if bracketed:
+        return _normalize_ipv6(hostname)
+    if any(character in hostname for character in "[]:%"):
+        raise ValueError("Invalid characters in hostname")
+    try:
+        return ipaddress.IPv4Address(hostname).compressed
     except ValueError:
         pass
-
     try:
-        ascii_hostname = hostname.encode("idna").decode("ascii").lower()
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("URL contains an invalid internationalized hostname") from exc
+        ascii_hostname = idna.encode(
+            hostname, uts46=True, std3_rules=True, transitional=False
+        ).decode("ascii").lower()
+    except idna.IDNAError as exc:
+        raise ValueError("Invalid IDNA 2008 hostname") from exc
 
     domain = ascii_hostname[:-1] if ascii_hostname.endswith(".") else ascii_hostname
     labels = domain.split(".")
@@ -32,19 +53,21 @@ def _normalize_hostname(hostname: str) -> str:
 
 
 def canonicalize_url(url: str) -> str:
-    """Canonicalize an absolute HTTP(S) URL without changing resource meaning.
+    """Return a stable HTTP(S) identity while preserving resource distinctions.
 
-    Only scheme/hostname case, IDNA representation, default ports, an empty
-    root path, and fragments are normalized. Path case, trailing slashes,
-    non-default ports, and the complete query string remain untouched.
+    Raw whitespace and control/format characters are rejected. Scheme and host
+    case, IDNA representation, IP spelling, default ports, empty root paths and
+    fragments are normalized. Path case, trailing slashes, query order/content,
+    empty query delimiters, non-default ports, ``www`` and trailing dots remain
+    distinct. This function performs no DNS lookup and is not an SSRF guard.
     """
-    if (
-        not isinstance(url, str)
-        or not url
-        or url != url.strip()
-        or any(ord(character) < 32 or ord(character) == 127 for character in url)
-    ):
+    if not isinstance(url, str) or not url:
         raise ValueError("URL must be a non-empty absolute HTTP(S) URL")
+    if any(
+        character.isspace() or unicodedata.category(character) in {"Cc", "Cf"}
+        for character in url
+    ):
+        raise ValueError("Raw whitespace and control characters are not allowed")
 
     try:
         parsed = urlsplit(url)
@@ -55,17 +78,20 @@ def canonicalize_url(url: str) -> str:
             raise ValueError("URLs containing embedded credentials are not allowed")
         if parsed.hostname is None:
             raise ValueError("URL must contain a valid hostname")
-        hostname = _normalize_hostname(parsed.hostname)
+        bracketed = parsed.netloc.startswith("[")
+        hostname = _normalize_hostname(parsed.hostname, bracketed=bracketed)
         port = parsed.port
     except ValueError as exc:
         raise ValueError(f"Invalid URL: {exc}") from exc
 
-    # urlsplit accepts an empty port even though it is malformed.
     if parsed.netloc.endswith(":"):
         raise ValueError("Invalid URL: empty port")
     if port is not None and port == _DEFAULT_PORTS[scheme]:
         port = None
-
     netloc_host = f"[{hostname}]" if ":" in hostname else hostname
     netloc = netloc_host if port is None else f"{netloc_host}:{port}"
-    return urlunsplit((scheme, netloc, parsed.path or "/", parsed.query, ""))
+    result = urlunsplit((scheme, netloc, parsed.path or "/", parsed.query, ""))
+    has_query_delimiter = "?" in url.split("#", 1)[0]
+    if has_query_delimiter and not parsed.query:
+        result += "?"
+    return result

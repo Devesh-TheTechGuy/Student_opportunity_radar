@@ -4,7 +4,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from app.db.base import utcnow
+from app.db.base import as_utc_naive, utcnow
 from app.logging_config import redact
 from app.models.enums import SourceRunStatus
 from app.models.source import Source
@@ -19,7 +19,7 @@ def create_source_run(
     run = SourceRun(
         source=source,
         status=SourceRunStatus.RUNNING,
-        started_at=started_at or utcnow(),
+        started_at=as_utc_naive(started_at) if started_at else utcnow(),
     )
     session.add(run)
     session.flush()
@@ -46,8 +46,17 @@ def finish_source_run(
     are redacted here as defence in depth and the result is bounded to 2,000
     characters before persistence.
     """
+    status = SourceRunStatus(status)
+    if status is SourceRunStatus.RUNNING:
+        raise ValueError("A run cannot be finished back into RUNNING")
+    if run.status is not SourceRunStatus.RUNNING or run.finished_at is not None:
+        raise ValueError("A SourceRun can only be finished once")
+    finished_at = as_utc_naive(finished_at) if finished_at else utcnow()
+    if finished_at < run.started_at:
+        raise ValueError("SourceRun finished_at cannot precede started_at")
+
     run.status = status
-    run.finished_at = finished_at or utcnow()
+    run.finished_at = finished_at
     run.items_seen = items_seen
     run.items_created = items_created
     run.items_updated = items_updated

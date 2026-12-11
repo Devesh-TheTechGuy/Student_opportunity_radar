@@ -107,7 +107,10 @@ Verify feed availability, terms and robots rules before enabling a source.
 Bounded paths, page limits, timeouts, response-size limits, per-host
 throttling and a descriptive User-Agent are mandatory. SSRF protections
 (private/link-local/metadata ranges, redirect re-checks) land with the
-first fetcher in Milestone 3, not later.
+first fetcher in Milestone 3, not later. The detailed shared-fetch threat
+  model (DNS pinning, proxy/redirect controls, timeouts and byte budgets) is
+  recorded in `docs/MILESTONE-2-1-REMEDIATION.md`; canonical URL normalization
+  is not an SSRF defense.
 
 ### D10 — Scheduling and independence from Cline
 

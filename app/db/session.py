@@ -18,6 +18,8 @@ def _enable_sqlite_foreign_keys(dbapi_connection: Any, _: Any) -> None:
     cursor = dbapi_connection.cursor()
     try:
         cursor.execute("PRAGMA foreign_keys=ON")
+        # Wait for short concurrent writers instead of failing immediately.
+        cursor.execute("PRAGMA busy_timeout=30000")
     finally:
         cursor.close()
 

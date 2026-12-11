@@ -21,11 +21,20 @@ class SourceRun(Base):
             "error_summary IS NULL OR length(error_summary) <= 2000",
             name="error_summary_bounded",
         ),
+        CheckConstraint(
+            "finished_at IS NULL OR finished_at >= started_at",
+            name="finished_after_start",
+        ),
+        CheckConstraint(
+            "(status = 'running' AND finished_at IS NULL) OR "
+            "(status <> 'running' AND finished_at IS NOT NULL)",
+            name="status_matches_finish_time",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int] = mapped_column(
-        ForeignKey("sources.id", ondelete="CASCADE"), index=True
+        ForeignKey("sources.id", ondelete="RESTRICT"), index=True
     )
     status: Mapped[SourceRunStatus] = mapped_column(db_enum(SourceRunStatus))
     started_at: Mapped[datetime] = mapped_column()

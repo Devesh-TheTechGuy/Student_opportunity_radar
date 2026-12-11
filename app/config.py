@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     app_secret_key: str = DEFAULT_SECRET_KEY
-    database_url: str = "sqlite:///./opportunity_radar.db"
+    database_url: str = "sqlite:///./student_opportunity_radar.db"
     default_timezone: str = "Asia/Kolkata"
     log_level: str = "INFO"
 

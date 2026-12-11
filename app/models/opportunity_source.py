@@ -29,7 +29,7 @@ class OpportunitySource(Base):
         ForeignKey("opportunities.id", ondelete="CASCADE"), index=True
     )
     source_id: Mapped[int] = mapped_column(
-        ForeignKey("sources.id", ondelete="CASCADE"), index=True
+        ForeignKey("sources.id", ondelete="RESTRICT"), index=True
     )
     source_url: Mapped[str] = mapped_column(String)
     relationship_type: Mapped[RelationshipType] = mapped_column(

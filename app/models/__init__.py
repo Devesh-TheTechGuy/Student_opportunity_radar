@@ -2,6 +2,8 @@
 
 from app.models.enums import (
     CollectionMethod,
+    OpportunityCategory,
+    OpportunityMode,
     OpportunityStatus,
     RelationshipType,
     SourceRunStatus,
@@ -16,6 +18,8 @@ from app.models.source_run import SourceRun
 __all__ = [
     "CollectionMethod",
     "Opportunity",
+    "OpportunityCategory",
+    "OpportunityMode",
     "OpportunitySource",
     "OpportunityStatus",
     "RelationshipType",

@@ -5,10 +5,10 @@ initially focused on first-year Indian B.Tech IT/CSE students. It collects
 research internships, open-source programmes, hackathons, scholarships and
 similar opportunities from multiple sources into one searchable dashboard.
 
-Current status: **Milestone 2 — database layer.** The app exposes a `/health`
-endpoint and now includes typed SQLAlchemy models, transaction-neutral
-repositories, and an Alembic-managed SQLite schema. Collectors, scheduling,
-and the dashboard arrive in later milestones (see
+Current status: **Milestone 2.1 — data-integrity hardening under review.** The
+app exposes a `/health` endpoint and includes typed SQLAlchemy models,
+transaction-neutral repositories, and Alembic-managed migrations. Collectors,
+HTTP fetching, scheduling, and the dashboard have not started (see
 `docs/IMPLEMENTATION_PLAN.md`).
 
 ## Requirements
@@ -61,12 +61,16 @@ alembic upgrade head
 alembic current
 ```
 
-The initial migration is revision `0001`. It works from an empty database and
-creates `sources`, `opportunities`, `opportunity_sources`, and `source_runs`.
+Revision `0001` creates `sources`, `opportunities`, `opportunity_sources`, and
+`source_runs`; revision `0002` adds integrity constraints, authority metadata,
+category/mode/eligibility fields and safe source-history deletion rules. Run
+`alembic check` after upgrading to confirm the models and migrations agree.
 For a different local database, set `DATABASE_URL` in `.env` or the shell before
 running Alembic. Application startup does **not** create tables automatically;
 Alembic migrations are the schema authority. Tests use isolated temporary
-databases and never modify the development database.
+databases and never modify the development database. SQLite migrations
+temporarily disable foreign-key enforcement only while rebuilding tables,
+then run `PRAGMA foreign_key_check` and restore enforcement.
 
 ## Run the app
 
@@ -106,6 +110,8 @@ requirements-dev.txt  pinned dev/test dependencies; includes runtime pins
 ## Documentation
 
 - `docs/IMPLEMENTATION_PLAN.md` — milestone plan and acceptance criteria
-- `docs/DATA_MODEL.md` — implemented Milestone 2 schema and transaction rules
+- `docs/DATA_MODEL.md` — implemented Milestone 2/2.1 schema and update rules
+- `docs/MILESTONE-2-1-REMEDIATION.md` — audit dispositions, verification and
+  the design-only Milestone 3 secure-fetch requirements
 - `docs/ADR-001-architecture.md` — architecture decision record
 - `README_FIRST.md` — original starter-pack notes
